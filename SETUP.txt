@@ -1,0 +1,96 @@
+═══════════════════════════════════════════════════════════════════
+  📋 TODOBOT - GUÍA DE CONFIGURACIÓN
+═══════════════════════════════════════════════════════════════════
+
+PASO 1: CREAR LA APP EN SLACK
+────────────────────────────────────────────────────────────────────
+
+1. Ve a https://api.slack.com/apps
+2. Click en "Create New App" → "From scratch"
+3. Nombre: "TodoBot" (o el que prefieras)
+4. Selecciona tu workspace
+
+PASO 2: CONFIGURAR PERMISOS (OAuth & Permissions)
+────────────────────────────────────────────────────────────────────
+
+En "Bot Token Scopes", agrega:
+  - chat:write
+  - commands
+  - users:read
+  - im:write
+
+Luego "Install to Workspace" y copia el "Bot User OAuth Token"
+
+PASO 3: HABILITAR SOCKET MODE
+────────────────────────────────────────────────────────────────────
+
+1. En "Socket Mode", activa "Enable Socket Mode"
+2. Genera un "App-Level Token" con scope "connections:write"
+3. Copia el token (empieza con xapp-)
+
+PASO 4: CREAR SLASH COMMAND
+────────────────────────────────────────────────────────────────────
+
+En "Slash Commands", crea:
+  Command: /todo
+  Description: Gestiona tus tareas
+  Usage Hint: [add|list|pending|completed] [texto]
+
+PASO 5: HABILITAR INTERACTIVIDAD
+────────────────────────────────────────────────────────────────────
+
+En "Interactivity & Shortcuts", activa "Interactivity"
+
+PASO 6: CONFIGURAR MONGODB
+────────────────────────────────────────────────────────────────────
+
+1. Ve a https://www.mongodb.com/cloud/atlas/register
+2. Crea una cuenta y un cluster gratuito (M0)
+3. Configura usuario y contraseña
+4. Permite acceso desde cualquier IP (0.0.0.0/0)
+5. Obtén la Connection String
+
+PASO 7: CREAR ARCHIVO .ENV
+────────────────────────────────────────────────────────────────────
+
+El archivo .env ya está creado con tus credenciales.
+Si necesitas editarlo, contiene:
+
+SLACK_BOT_TOKEN=xoxb-tu-bot-token-aqui
+SLACK_SIGNING_SECRET=tu-signing-secret-aqui
+SLACK_APP_TOKEN=xapp-tu-app-token-aqui
+PORT=3000
+
+MONGODB_URI=mongodb+srv://usuario:password@cluster.mongodb.net/todobot
+
+PASO 8: INSTALAR DEPENDENCIAS
+────────────────────────────────────────────────────────────────────
+
+npm install
+
+PASO 9: EJECUTAR EL BOT
+────────────────────────────────────────────────────────────────────
+
+npm start
+
+Deberías ver: "⚡️ TodoBot está corriendo!"
+
+PASO 10: PROBAR EN SLACK
+────────────────────────────────────────────────────────────────────
+
+En cualquier canal o DM:
+  /todo                  → Ver todas tus tareas
+  /todo add Hacer algo   → Crear tarea rápida
+  /todo list             → Ver todas las tareas
+  /todo pending          → Ver solo pendientes
+  /todo completed        → Ver solo completadas
+
+También puedes usar los botones interactivos para:
+  ✅ Completar/Descompletar tareas
+  🗑️ Eliminar tareas
+  ➕ Crear nuevas tareas con modal
+
+═══════════════════════════════════════════════════════════════════
+  ✨ ¡LISTO! TU TODOBOT ESTÁ CONFIGURADO
+═══════════════════════════════════════════════════════════════════
+
