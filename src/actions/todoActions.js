@@ -1,6 +1,6 @@
-import { toggleTodo, deleteTodo, getTodos, createTodo, addSubtask, toggleSubtask, searchTodos } from '../services/todoService.js';
+import { toggleTodo, deleteTodo, getTodos, createTodo, addSubtask, toggleSubtask, searchTodos, assignUser, unassignUser, getTodoById } from '../services/todoService.js';
 import { getCategories, createCategory } from '../services/categoryService.js';
-import { createHomeBlocks, createTodoModal, createSubtasksModal, createFilterModal, createSearchModal, createAddSubtaskModal } from '../utils/blocks.js';
+import { createHomeBlocks, createTodoModal, createSubtasksModal, createFilterModal, createSearchModal, createAddSubtaskModal, createAssignUsersModal } from '../utils/blocks.js';
 
 export const registerTodoActions = (app) => {
   app.action('open_create_modal', async ({ ack, body, client }) => {
@@ -154,6 +154,211 @@ export const registerTodoActions = (app) => {
       console.error('Error al toggle subtarea:', error);
     }
   });
+
+  app.action(/^assign_users_/, async ({ action, ack, body, client }) => {
+    await ack();
+
+    const todoId = action.value;
+
+    try {
+      await client.views.open({
+        trigger_id: body.trigger_id,
+        view: {
+          type: 'modal',
+          callback_id: `assign_users_modal_${todoId}`,
+          title: {
+            type: 'plain_text',
+            text: 'Asignar Personas',
+          },
+          submit: {
+            type: 'plain_text',
+            text: 'Agregar',
+          },
+          close: {
+            type: 'plain_text',
+            text: 'Cerrar',
+          },
+          blocks: [
+            {
+              type: 'input',
+              block_id: 'users_select',
+              label: {
+                type: 'plain_text',
+                text: 'Selecciona personas para asignar',
+              },
+              element: {
+                type: 'multi_users_select',
+                action_id: 'users_input',
+                placeholder: {
+                  type: 'plain_text',
+                  text: 'Buscar personas...',
+                },
+              },
+            },
+          ],
+        },
+      });
+    } catch (error) {
+      if (error.data?.error !== 'expired_trigger_id') {
+        console.error('Error al abrir modal:', error);
+      }
+    }
+  });
+
+  app.action(/^view_assigned_/, async ({ action, ack, body, client }) => {
+    await ack();
+
+    const todoId = action.value;
+    const userId = body.user.id;
+
+    try {
+      const todo = await getTodoById(userId, todoId);
+      
+      if (!todo) {
+        return;
+      }
+
+      const blocks = [];
+
+      if (todo.assignedUsers && todo.assignedUsers.length > 0) {
+        blocks.push({
+          type: 'section',
+          text: {
+            type: 'mrkdwn',
+            text: `*Personas asignadas (${todo.assignedUsers.length}):*`,
+          },
+        });
+
+        todo.assignedUsers.forEach((assignedUserId) => {
+          blocks.push({
+            type: 'section',
+            text: {
+              type: 'mrkdwn',
+              text: `<@${assignedUserId}>`,
+            },
+            accessory: {
+              type: 'button',
+              text: {
+                type: 'plain_text',
+                text: 'Quitar',
+              },
+              action_id: `unassign_user_${todoId}_${assignedUserId}`,
+              value: `${todoId}|${assignedUserId}`,
+              style: 'danger',
+            },
+          });
+        });
+      } else {
+        blocks.push({
+          type: 'section',
+          text: {
+            type: 'mrkdwn',
+            text: '_No hay personas asignadas aún_',
+          },
+        });
+      }
+
+      await client.views.open({
+        trigger_id: body.trigger_id,
+        view: {
+          type: 'modal',
+          callback_id: `view_assigned_modal_${todoId}`,
+          title: {
+            type: 'plain_text',
+            text: 'Personas Asignadas',
+          },
+          close: {
+            type: 'plain_text',
+            text: 'Cerrar',
+          },
+          blocks,
+        },
+      });
+    } catch (error) {
+      if (error.data?.error !== 'expired_trigger_id') {
+        console.error('Error al ver asignados:', error);
+      }
+    }
+  });
+
+  app.action(/^unassign_user_/, async ({ action, ack, body, client }) => {
+    await ack();
+
+    const [todoId, userToUnassign] = action.value.split('|');
+    const userId = body.user.id;
+
+    try {
+      await unassignUser(userId, todoId, userToUnassign);
+      
+      const todo = await getTodoById(userId, todoId);
+      
+      if (todo) {
+        const blocks = [];
+
+        if (todo.assignedUsers && todo.assignedUsers.length > 0) {
+          blocks.push({
+            type: 'section',
+            text: {
+              type: 'mrkdwn',
+              text: `*Personas asignadas (${todo.assignedUsers.length}):*`,
+            },
+          });
+
+          todo.assignedUsers.forEach((assignedUserId) => {
+            blocks.push({
+              type: 'section',
+              text: {
+                type: 'mrkdwn',
+                text: `<@${assignedUserId}>`,
+              },
+              accessory: {
+                type: 'button',
+                text: {
+                  type: 'plain_text',
+                  text: 'Quitar',
+                },
+                action_id: `unassign_user_${todoId}_${assignedUserId}`,
+                value: `${todoId}|${assignedUserId}`,
+                style: 'danger',
+              },
+            });
+          });
+        } else {
+          blocks.push({
+            type: 'section',
+            text: {
+              type: 'mrkdwn',
+              text: '_No hay personas asignadas aún_',
+            },
+          });
+        }
+
+        await client.views.update({
+          view_id: body.view.id,
+          view: {
+            type: 'modal',
+            callback_id: `view_assigned_modal_${todoId}`,
+            title: {
+              type: 'plain_text',
+              text: 'Personas Asignadas',
+            },
+            close: {
+              type: 'plain_text',
+              text: 'Cerrar',
+            },
+            blocks,
+          },
+        });
+      }
+
+      const todos = await getTodos(userId);
+      await refreshHomeTab(client, userId, todos, false);
+      
+      console.log(`✅ Usuario quitado`);
+    } catch (error) {
+      console.error('Error al desasignar usuario:', error);
+    }
+  });
 };
 
 export const registerTodoViews = (app) => {
@@ -248,7 +453,35 @@ export const registerTodoViews = (app) => {
     }
   });
 
+  app.view(/^assign_users_modal_/, async ({ ack, body, view, client }) => {
+    await ack();
+    
+    const userId = body.user.id;
+    const todoId = view.callback_id.replace('assign_users_modal_', '');
+    const values = view.state.values;
+    
+    const selectedUsers = values.users_select?.users_input?.selected_users || [];
+
+    try {
+      if (selectedUsers.length > 0) {
+        for (const userToAssign of selectedUsers) {
+          await assignUser(userId, todoId, userToAssign);
+        }
+        console.log(`✅ ${selectedUsers.length} usuario(s) asignado(s) a tarea ${todoId}`);
+      }
+      
+      const todos = await getTodos(userId);
+      await refreshHomeTab(client, userId, todos, false);
+    } catch (error) {
+      console.error('❌ Error al asignar usuarios:', error);
+    }
+  });
+
   app.view(/^subtasks_modal_/, async ({ ack }) => {
+    await ack();
+  });
+
+  app.view(/^view_assigned_modal_/, async ({ ack }) => {
     await ack();
   });
 };

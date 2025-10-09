@@ -17,6 +17,8 @@ const subtaskSchema = new mongoose.Schema({
 
 const todoSchema = new mongoose.Schema({
   userId: { type: String, required: true, index: true },
+  creatorId: { type: String, required: true },
+  assignedUsers: [{ type: String, index: true }],
   text: { type: String, required: true },
   completed: { type: Boolean, default: false },
   priority: { type: String, enum: ['alta', 'media', 'baja'], default: 'media' },

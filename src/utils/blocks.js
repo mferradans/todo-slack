@@ -147,6 +147,10 @@ function createTodoBlocks(todo) {
     metadata.push(`Subtareas: ${progressBar} ${subtaskProgress.completed}/${subtaskProgress.total}`);
   }
 
+  if (todo.assignedUsers && todo.assignedUsers.length > 1) {
+    metadata.push(`Personas: ${todo.assignedUsers.length}`);
+  }
+
   const todoText = `${checkSymbol} ${textStyle}*${todo.text}*${textStyle}\n${metadata.join(' | ')}`;
 
   const blocks = [
@@ -177,6 +181,24 @@ function createTodoBlocks(todo) {
             text: 'Subtareas',
           },
           action_id: `view_subtasks_${todo.id}`,
+          value: todo.id,
+        },
+        {
+          type: 'button',
+          text: {
+            type: 'plain_text',
+            text: '+ Asignar',
+          },
+          action_id: `assign_users_${todo.id}`,
+          value: todo.id,
+        },
+        {
+          type: 'button',
+          text: {
+            type: 'plain_text',
+            text: 'Ver personas',
+          },
+          action_id: `view_assigned_${todo.id}`,
           value: todo.id,
         },
         {
@@ -606,5 +628,86 @@ export const createAddSubtaskModal = (todoId) => {
         },
       },
     ],
+  };
+};
+
+export const createAssignUsersModal = (todo) => {
+  const blocks = [
+    {
+      type: 'section',
+      text: {
+        type: 'mrkdwn',
+        text: `*Asignar personas a:*\n${todo.text}`,
+      },
+    },
+    {
+      type: 'input',
+      block_id: 'users_select',
+      label: {
+        type: 'plain_text',
+        text: 'Selecciona usuarios',
+      },
+      element: {
+        type: 'multi_users_select',
+        action_id: 'users_input',
+        placeholder: {
+          type: 'plain_text',
+          text: 'Buscar personas...',
+        },
+      },
+    },
+  ];
+
+  if (todo.assignedUsers && todo.assignedUsers.length > 0) {
+    blocks.push(
+      {
+        type: 'divider',
+      },
+      {
+        type: 'section',
+        text: {
+          type: 'mrkdwn',
+          text: `*Personas asignadas actualmente:*`,
+        },
+      }
+    );
+
+    todo.assignedUsers.forEach((userId) => {
+      blocks.push({
+        type: 'section',
+        text: {
+          type: 'mrkdwn',
+          text: `<@${userId}>`,
+        },
+        accessory: {
+          type: 'button',
+          text: {
+            type: 'plain_text',
+            text: 'Quitar',
+          },
+          action_id: `unassign_user_${todo.id}_${userId}`,
+          value: `${todo.id}|${userId}`,
+          style: 'danger',
+        },
+      });
+    });
+  }
+
+  return {
+    type: 'modal',
+    callback_id: `assign_users_modal_${todo.id}`,
+    title: {
+      type: 'plain_text',
+      text: 'Asignar Personas',
+    },
+    submit: {
+      type: 'plain_text',
+      text: 'Asignar',
+    },
+    close: {
+      type: 'plain_text',
+      text: 'Cerrar',
+    },
+    blocks,
   };
 };
